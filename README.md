@@ -1,96 +1,75 @@
 # PixelPocket
 
-PixelPocket is a web platform for playing Game Boy games directly in the browser. A visitor picks a title from a library, and it runs in place on the same page, powered by a custom Game Boy emulator compiled to WebAssembly.
+Play Game Boy games in your browser. PixelPocket pairs a Game Boy emulator written from scratch in C++ and compiled to WebAssembly with a React site and a Node.js API. Pick a game from the library, or upload one you own, and play it on any device. Live at https://pixelpocket.project-graphite.com
 
-## Repository layout
+![The PixelPocket home page](.images/home.png)
 
-This repository is a monorepo with three top-level projects:
+## What it does
 
-```
-PixelPocket/
-├── gb-emulator/   Game Boy emulator core (C++)
-├── frontend/      Web application (React)
-└── backend/       API service
-```
+- Runs Game Boy (DMG) games in the browser with sound, at the console's own speed.
+- Keyboard, gamepad and on-screen touch controls.
+- A shared library of games, plus private "My games" for the `.gb` files you upload.
+- Battery saves follow your account to any device. Guests' saves stay in their browser.
+- Checks every upload: ROMs need a valid Game Boy header, and cover images are re-encoded.
+- Light and dark themes, and an admin area for managing the library.
 
-Each folder is a self-contained project with its own build and its own README.
+## How it works
 
-### gb-emulator
-
-A Game Boy (DMG) emulator written in C++20: CPU, graphics, sound, timers, input, and cartridge support (ROM-only, MBC1, MBC3 with its real-time clock, and MBC5). It has no dependency on a windowing system or audio library at its core, which lets it run two ways:
-
-- as a desktop application with an SDL2 window
-- compiled to WebAssembly, inside the website
-
-See [`gb-emulator/README.md`](gb-emulator/README.md) for the emulator's full feature list, build instructions, and test suite.
-
-### Frontend
-
-A React single-page application that is the public face of PixelPocket. It:
-
-- opens on a home page with a short start-up animation of the handheld's screen, then the newest library games
-- shows the platform library, plus each user's own games, with search, sorting and pages
-- lets admins add games to the library and users upload `.gb` files to their private "My games", each with an optional cover image
-- runs the selected game on a large on-page screen with the WebAssembly build of `gb-emulator`, with sound through the Web Audio API
-- takes keyboard, gamepad and touch input; touch screens get Game Boy style on-screen buttons
-- keeps battery saves in the player's account, so progress follows them to any device (guests' saves stay in their browser)
-- has light and dark themes, works on phones, tablets and desktops, and includes a privacy policy and terms of service
-
-### Backend
-
-The API service behind the platform. It handles accounts (sign-up, login, password reset, admin roles), the game library and uploads, cover images, and save files. Uploads are checked before they are stored: ROMs must have a valid Game Boy header, and cover images are decoded and re-encoded so only the picture survives. Metadata lives in MongoDB; ROMs, covers and saves live in MinIO object storage.
-
-## Architecture
-
-```
-                 ┌──────────────────────────────┐
-  browser  ───►  │ Frontend (nginx)             │   static site + gb-emulator (WASM)
-                 │   /api/*  ──────────────┐    │
-                 └─────────────────────────┼────┘
-                                           ▼
-                 ┌──────────────────────────────┐      ┌──────────────────────┐
-                 │ Backend (Express)            │ ───► │ MongoDB: users, game │
-                 │ accounts, library, uploads,  │      │ details, save records│
-                 │ saves                        │      └──────────────────────┘
-                 │                              │      ┌──────────────────────┐
-                 │                              │ ───► │ MinIO: ROMs, covers, │
-                 └──────────────────────────────┘      │ save files (private) │
-                                                       └──────────────────────┘
+```mermaid
+flowchart LR
+  subgraph Browser
+    R[React app] -- frames, buttons, saves --> W[Emulator<br/>C++ compiled to WebAssembly]
+  end
+  R -- "/api/v1" --> A[Node.js API<br/>Express]
+  A --> M[(MongoDB<br/>users, games, save records)]
+  A --> S[(MinIO<br/>ROMs, covers, saves)]
 ```
 
-The emulator runs in the visitor's browser, so gameplay has no server round-trip once a game has loaded. Every file goes through the Backend, which checks who may read or change it; nothing in storage is public.
+The emulator runs inside the visitor's page, so there is no server round-trip while playing. The React app loads the ROM, runs one frame at a time, draws it, plays the sound and passes button presses in. Accounts, the library, uploads and saves go through the API, which decides who may read or change each file. Nothing in storage is public.
 
-## Running with Docker
+## Walkthrough
 
-Each service has its own `Dockerfile` (`gb-emulator/` is built inside the Frontend image), and `compose.yml` at the root runs the whole platform:
+![The game library](.images/library.png)
 
-| Service          | Image source         | Role                                                                  |
-| ---------------- | -------------------- | --------------------------------------------------------------------- |
-| `frontend`       | `frontend/`          | Compiles the emulator to WebAssembly, builds the React app, serves it with nginx, proxies `/api` |
-| `backend`        | `backend/`           | Express API on port 5000 (internal)                                   |
-| `mongo`          | `mongo:7`            | Database, data kept in the `mongo-data` volume                        |
-| `minio`          | `chainguard/minio`   | File storage for ROMs, covers and saves, kept in the `minio-data` volume |
-| `minio-init`     | `chainguard/minio`   | Runs once: creates the bucket and the Backend's restricted account    |
-| `emulator-tests` | `frontend/` + `gb-emulator/` | Builds the native emulator and runs its tests (`test` profile)  |
+The library is a wall of cartridges. Search, sort, then open a game to play it on a large on-page screen.
+
+## Run it
+
+You need Docker.
 
 ```bash
 cp .env.example .env        # then set the passwords and secrets in it
 docker compose up -d --build
-docker compose exec backend node scripts/createAdmin.js    # create the first admin account
+docker compose exec backend node scripts/createAdmin.js
 ```
 
-The site is then at http://localhost:8080 (change with `WEB_PORT`). To build the emulator and run its tests:
+The site is at http://localhost:8080 (change with `WEB_PORT`). The last command creates the first admin account. To build the emulator and run its tests:
 
 ```bash
 docker compose --profile test run --rm emulator-tests
 ```
 
-In production, [`deploy/pixelpocket/values.yaml`](https://github.com/project-graphite/platform/blob/main/deploy/pixelpocket/values.yaml) in `platform` runs the same services from prebuilt images (`ghcr.io/project-graphite/pixelpocket/frontend` and `backend`), with resource limits and health checks. It carries its own copy of `infra/minio`, so change both together. Its secrets are in the organisation's secrets repository: `MONGO_PASSWORD`, `MINIO_ROOT_PASSWORD`, `S3_SECRET_KEY`, `JWT_SECRET`, `EMAIL_HOST` and `EMAIL_FROM`, plus the optional `EMAIL_PORT`, `EMAIL_USERNAME`, `EMAIL_PASSWORD`, `JWT_EXPIRES_IN` (default `90d`) and `JWT_COOKIE_EXPIRES_IN` (default `90`).
+To work on one part without Docker, run `npm install` then `npm run dev` in `frontend/` (http://localhost:3000, proxying `/api` to http://localhost:5000), and `npm install` then `npm start` in `backend/` with MongoDB and MinIO running and `config.env` copied from `config.env.example`. The player needs the WebAssembly files in `frontend/public/emulator/`: `npm run build:wasm` in `frontend/` builds them with Docker.
 
-To create the first admin in production, open the `backend` container's Terminal in the [Graphite Console](https://console.project-graphite.com), or `docker exec` into it on the VPS, and run `node scripts/createAdmin.js <email>`. It asks for the rest.
+The emulator also runs as a desktop app. In `gb-emulator/`, with CMake, a C++20 compiler and SDL2:
 
-## License
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/gb-emulator path/to/game.gb
+```
 
-PixelPocket is released under the [MIT License](LICENSE).
+## Project layout
 
-Game Boy games are not part of this project. Users may only upload games they own or have the right to use.
+| Folder | What is in it |
+| --- | --- |
+| `gb-emulator/` | The emulator core in C++20: CPU, graphics, sound, timers, input, and ROM-only, MBC1, MBC3 (with clock) and MBC5 cartridges |
+| `frontend/` | The React app, the player and the nginx config |
+| `backend/` | The Express API |
+| `infra/minio/` | Storage setup scripts used by `compose.yml` |
+
+## Credits and license
+
+Built by Omar Mohamed and Amr Sheraey. Released under the [MIT License](LICENSE). Game Boy games are not part of this project: only upload games you own or have the right to use.
+
+Part of [Project Graphite](https://project-graphite.com).
