@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "test": "node --test",
     "preview": "vite preview",
     "build:wasm": "docker build --build-context emulator=../gb-emulator --target wasm-out --output type=local,dest=public/emulator ."
   },

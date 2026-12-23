@@ -90,9 +90,15 @@ const SECTIONS = [
     body: (
       <>
         <p>
-          We may remove games or covers, or close accounts, that break these terms. If you think a
-          game on PixelPocket uses your work without permission, <a href="#contact">tell us</a> and
-          we’ll look into it and take it down if it shouldn’t be there.
+          We may remove games or covers, or close accounts, that break these terms.
+          {CONTACT_EMAIL && (
+            <>
+              {' '}
+              If you think a game on PixelPocket uses your work without permission,{' '}
+              <a href="#contact">tell us</a> and we’ll look into it and take it down if it
+              shouldn’t be there.
+            </>
+          )}
         </p>
         <p>
           You can delete your account at any time from your <Link to="/account">account page</Link>.
@@ -133,16 +139,20 @@ const SECTIONS = [
       </p>
     ),
   },
-  {
-    id: 'contact',
-    title: 'Contact us',
-    body: (
-      <p>
-        Questions about these terms? Email us at{' '}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-      </p>
-    ),
-  },
+  ...(CONTACT_EMAIL
+    ? [
+        {
+          id: 'contact',
+          title: 'Contact us',
+          body: (
+            <p>
+              Questions about these terms? Email us at{' '}
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+            </p>
+          ),
+        },
+      ]
+    : []),
 ]
 
 function Terms() {

@@ -41,10 +41,12 @@ const setTag = (name, selector, attrs) => {
 export function setPageMeta({ title, description = DEFAULT_DESCRIPTION, noindex = false }) {
   document.title = title ? `${title} · PixelPocket` : DEFAULT_TITLE
   setTag('meta', 'meta[name="description"]', { name: 'description', content: description })
-  setTag('link', 'link[rel="canonical"]', {
-    rel: 'canonical',
-    href: `${SITE_URL}${window.location.pathname}`,
-  })
+  if (SITE_URL) {
+    setTag('link', 'link[rel="canonical"]', {
+      rel: 'canonical',
+      href: `${SITE_URL}${window.location.pathname}`,
+    })
+  }
 
   if (noindex) setTag('meta', 'meta[name="robots"]', { name: 'robots', content: 'noindex' })
   else document.head.querySelector('meta[name="robots"]')?.remove()

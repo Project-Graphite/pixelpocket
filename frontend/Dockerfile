@@ -49,5 +49,7 @@ FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+COPY --chmod=755 site-identity.sh /docker-entrypoint.d/40-site-identity.sh
+RUN mkdir /etc/nginx/site && cp /usr/share/nginx/html/index.html /usr/share/nginx/html/robots.txt /etc/nginx/site/
 
 EXPOSE 80

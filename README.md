@@ -43,7 +43,11 @@ docker compose up -d --build
 docker compose exec backend node scripts/createAdmin.js
 ```
 
-The site is at http://localhost:8080 (change with `WEB_PORT`). The last command creates the first admin account. To build the emulator and run its tests:
+The site is at http://localhost:8080 (change with `WEB_PORT`). The last command creates the first admin account.
+
+Your copy names only what you set in `.env`: `FRONTEND_URL` is its public address, used in password reset links, the canonical and social tags, `sitemap.xml` and `robots.txt`, and `CONTACT_EMAIL` is shown on the privacy and terms pages. Leave either empty and the frontend leaves it out. Both are read when the containers start, so run `docker compose up -d` after changing them.
+
+To build the emulator and run its tests:
 
 ```bash
 docker compose --profile test run --rm emulator-tests

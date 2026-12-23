@@ -84,6 +84,9 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     ports:
       - "${WEB_PORT:-8080}:80"
 

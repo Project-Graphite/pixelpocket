@@ -126,23 +126,29 @@ const SECTIONS = [
           delete your account. You can delete any game you uploaded from{' '}
           <Link to="/my-games">My games</Link>.
         </p>
-        <p>
-          If you’d like to know what information we hold about you, or want us to delete something,{' '}
-          <a href="#contact">contact us</a>.
-        </p>
+        {CONTACT_EMAIL && (
+          <p>
+            If you’d like to know what information we hold about you, or want us to delete
+            something, <a href="#contact">contact us</a>.
+          </p>
+        )}
       </>
     ),
   },
-  {
-    id: 'contact',
-    title: 'Contact us',
-    body: (
-      <p>
-        Questions about your privacy or this policy? Email us at{' '}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we’ll get back to you.
-      </p>
-    ),
-  },
+  ...(CONTACT_EMAIL
+    ? [
+        {
+          id: 'contact',
+          title: 'Contact us',
+          body: (
+            <p>
+              Questions about your privacy or this policy? Email us at{' '}
+              <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and we’ll get back to you.
+            </p>
+          ),
+        },
+      ]
+    : []),
   {
     id: 'changes',
     title: 'Changes to this policy',
@@ -158,7 +164,13 @@ function Privacy() {
       lead={
         <>
           This policy explains what PixelPocket collects when you use it, why we need it, and what
-          you can do about it. If anything is unclear, <a href="#contact">get in touch</a>.
+          you can do about it.
+          {CONTACT_EMAIL && (
+            <>
+              {' '}
+              If anything is unclear, <a href="#contact">get in touch</a>.
+            </>
+          )}
         </>
       }
       sections={SECTIONS}
