@@ -1,2 +1,4 @@
-export const CONTACT_EMAIL = 'projectgraphite.org@gmail.com'
-export const SITE_URL = 'https://pixelpocket.project-graphite.com'
+const headContent = (selector) => document.head.querySelector(selector)?.content
+
+export const CONTACT_EMAIL = headContent('meta[name="contact-email"]')
+export const SITE_URL = headContent('meta[property="og:url"]')?.replace(/\/$/, '')

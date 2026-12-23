@@ -6,5 +6,3 @@ Disallow: /my-games
 Disallow: /games/new
 Disallow: /reset-password/
 Disallow: /forgot-password
-
-Sitemap: https://pixelpocket.project-graphite.com/sitemap.xml
